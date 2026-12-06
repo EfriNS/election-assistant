@@ -7,7 +7,7 @@ Triage the open Dependabot PRs (or only `$ARGUMENTS` if given). Goal: one verifi
 
 ## 1. Inventory
 
-- `gh pr list --state open --author app/dependabot --json number,title,createdAt,headRefName`
+- `gh pr list --state open --author app/dependabot --json number,title,createdAt,headRefName` — at 5 open PRs Dependabot stops opening new ones (default limit), so also `npm view next time --json` for patches no PR proposed
 - `gh api "repos/{owner}/{repo}/dependabot/alerts?state=open" -q length` — open security alerts
 - `npm audit` — Dependabot alerts lag it (2026-10-11: 0 open alerts while `next` had six advisories four days old). A finding with an in-range fix for a direct or overridden dependency → apply it as its own commit and lead the report with it.
 - Find PRs deliberately held in earlier sessions: grep `CHANGELOG.md` / `TODO.md` for the PR numbers and "held" / "do not merge". Re-check each held PR's blocker — don't re-decide it from scratch.
@@ -21,10 +21,12 @@ For each: `gh pr view <n> --json body -q .body` (release notes), then decide.
 - **Security fix?** (GHSA/CVE in notes) → apply, and say so first in the report.
 - **Newer patch than the PR targets?** `npm view <pkg> time --json` — a PR can be days old, and release notes may announce an upcoming security release (`next` 16.4.4's notes pre-announced 16.4.5, published a day later with 7 advisories before any alert existed). Take the latest patch of the same minor.
 - **Major bump or breaking changes?** → read the breaking-change list; usually hold for a user decision.
-- **Do we use what changed?** `grep -rn "<package>" app lib components middleware.ts scripts` — map each fix/feature to our actual usage (e.g. a rate-limit fix in an algorithm `middleware.ts` doesn't use = no impact). Scripts-only deps (e.g. `@anthropic-ai/sdk` → `scripts/auto-score.ts`) are low risk.
+- **Do we use what changed?** `grep -rn "<package>" app lib components middleware.ts scripts` — map each fix/feature to our actual usage (e.g. a rate-limit fix in an algorithm `middleware.ts` doesn't use = no impact). Scripts-only deps (e.g. `@anthropic-ai/sdk` → `scripts/auto-score.ts`) are low risk. Also say whether the consumer is still used (`auto-score.ts` hasn't run since 2026-06, no key) before spending effort on a bump that needs code changes.
 - **Known coupling rules** (see `docs/learnings/project/INFRA-PATTERNS.md` and `.github/dependabot.yml`):
   - `puppeteer`/`puppeteer-core` must match the Chrome build of `@sparticuz/chromium` — check `npm view @sparticuz/chromium version` against the Chrome version in puppeteer's release notes. Mismatch → hold.
-  - `typescript` majors: check `typescript-eslint`'s supported range — a green Vercel build doesn't run eslint.
+  - `typescript` majors: check `typescript-eslint`'s supported range — a green Vercel build doesn't run eslint (CI does, but only on PR branches created after `ci.yml` landed, 2026-12-06).
+  - `eslint` majors: check every lint plugin's `peerDependencies.eslint`, `eslint-plugin-react` included (it blocked eslint 10 as of 2026-12-06, TODO #24).
+  - AI SDK majors (`@anthropic-ai/sdk`, `@google/genai`): check whether the major moves to a new API version (Anthropic 1.x → `2026-10-21` rejects `temperature`/`top_p`/`top_k` on every model).
   - `vitest` + `@vitest/*` move together.
   - `@langfuse/client`, `@langfuse/otel`, `@langfuse/tracing` move together (not grouped in `dependabot.yml`): a PR bumping one leaves a second `@langfuse/core`/`tracing` copy nested under it. Bump all three to the same version.
 
@@ -57,4 +59,4 @@ Verdict per PR: **superseded** / **apply** / **hold** (with the blocking conditi
 
 A table: PR | update | verdict | risk / why | how verified. Then held PRs with their blockers, then open security alerts. End by asking the user whether to merge (merge = production deploy).
 
-**After approval (next turn)**: merge `--no-ff` to main, push main + branch, wait for the Vercel commit status to succeed and spot-check production. Dependabot closes superseded PRs on its own once main has the versions. Re-run `gh pr list` and the alert list after the push: the dependency-graph update can open a new security PR within minutes (#36, 2026-10-11), and a revised GHSA range can withdraw an alert (API 410) and re-raise it under a new number (minimatch #42 → #43, 2026-11-06) — a dismissal doesn't carry over. Add a CHANGELOG entry.
+**After approval (next turn)**: merge `--no-ff` to main and push main + branch **on their own**, before any `[skip ci]` docs commit (GitHub reads `[skip ci]` from a push's last commit, so a combined push skips CI for the merge). Wait for both the Vercel commit status and the CI run (`gh run list --workflow ci.yml --commit <sha>`) to succeed, then spot-check production. Dependabot closes superseded PRs on its own once main has the versions. Re-run `gh pr list` and the alert list after the push: the dependency-graph update can open a new security PR within minutes (#36, 2026-10-11), and a revised GHSA range can withdraw an alert (API 410) and re-raise it under a new number (minimatch #42 → #43, 2026-11-06) — a dismissal doesn't carry over. Add a CHANGELOG entry.

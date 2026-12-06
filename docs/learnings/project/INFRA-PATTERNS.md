@@ -228,9 +228,9 @@ Dependabot's PR bumping `vitest` `4.1.11 → 5.0.0` left `@vitest/coverage-v8` p
 
 **Rule**: when a Dependabot PR bumps a package that has sibling packages in the same family (`vitest` ↔ `@vitest/coverage-v8`, an ESLint core bump ↔ its plugin packages, etc.), check whether any other package in `package.json` peer-depends on the bumped package's *old* version before trusting a failing build to CI/deploy logs alone — `npm install` reproduces the real `ERESOLVE` error locally in seconds. Bump the sibling to match, verify `npm ls <pkg1> <pkg2>` resolves both to the same major, then push the fix onto the Dependabot branch — but expect Dependabot to possibly auto-close the PR right after a manual push (see debugging-discipline's note on this; `gh pr reopen` recovers it).
 
-### A green check on a Dependabot PR here only means `next build` passed — no tests, no lint (#first:2026-09-30)
+### A green Vercel check on a Dependabot PR only means `next build` passed — look for the CI check (#first:2026-09-30, CI added 2026-12-06)
 
-This repo has no GitHub Actions CI; a PR's checks are CodeQL (neutral) plus the Vercel preview deploy. `next build` type-checks but does **not** run ESLint or vitest. The TypeScript 5.9 → 7.0.2 PR (#21) was all green, but `npx eslint .` crashed: `typescript-eslint` (via `eslint-config-next`) supports only TS `<6.1` (typescript-eslint#10940). Merging it would have broken the `/checkpoint`/`/wrapup` lint gate on every later branch.
+Until 2026-12-06 this repo had no GitHub Actions CI; a PR's checks were CodeQL (neutral) plus the Vercel preview deploy. Since then `.github/workflows/ci.yml` runs vitest + tsc + eslint + build on every pushed branch, Dependabot's included. A push runs only the workflows present in the pushed commit, so a Dependabot branch created before `ci.yml` reached main shows no CI check until Dependabot rebases it: no CI check means unchecked, not passing. `next build` type-checks but does **not** run ESLint or vitest. The TypeScript 5.9 → 7.0.2 PR (#21) was all green, but `npx eslint .` crashed: `typescript-eslint` (via `eslint-config-next`) supports only TS `<6.1` (typescript-eslint#10940). Merging it would have broken the `/checkpoint`/`/wrapup` lint gate on every later branch.
 
 **Rule**: before merging any Dependabot PR, run the full local pipeline (`vitest` + `tsc` + `eslint` + `next build`) on the bump applied to current main. Use a throwaway `git worktree` so the main checkout stays clean. For toolchain majors (TypeScript, ESLint), also check `npm ls <pkg>` for `invalid` peer ranges. When a major isn't supported yet, prefer a `dependabot.yml` `ignore` with `versions: [">=N"]` over closing the PR by hand. Dependabot auto-closes the open PR as soon as the ignore rule lands on main, so leave the explanation as a comment afterwards.
 
@@ -245,6 +245,16 @@ Minutes after that push, Dependabot opened security PR #36 (Tailwind 3 → 4, to
 `next` PR #40 targeted 16.4.3. 16.4.4's release notes said "the announced security release for November will be published tomorrow", and 16.4.5 shipped with 7 advisories before GitHub raised a single alert for them, so applying it early meant no alerts ever opened. Separately, minimatch alert #42 (dismissed) was withdrawn (API returns 410) when GHSA-g3hv-75wg-m249's range was revised to `>=7 <11.0.1`, and re-raised as #43 for the remaining copy; the dismissal did not carry over.
 
 **Rule**: in a dependency pass, check `npm view <pkg> time` for a patch newer than the PR, and read the release notes for pre-announced security releases. After any push or dismissal, re-list alerts, since a withdrawn-and-re-raised alert needs its own decision.
+
+### `[skip ci]` is read from the push's last commit; Dependabot stalls at 5 open PRs (#first:2026-12-06)
+
+GitHub skips a push's CI run when the **last** commit's message contains `[skip ci]`, whatever the earlier commits in that push are. Pushing a merge together with a `[skip ci]` docs commit on top left `main` with no CI run (the CI badge showed no status until a manual `gh workflow run ci.yml --ref main`). **Rule**: push the merge on its own, then commit and push the docs.
+
+Dependabot opens at most 5 version-update PRs by default (`open-pull-requests-limit`). With #45–#49 open for weeks, no `next` 16.4.6/16.5 PR ever appeared (likely cause, not confirmed). Clearing the queue matters; `npm view <pkg> time --json` for the security-relevant packages (`next`) is the check that doesn't depend on the queue.
+
+### An SDK major can carry an API-version change: Anthropic SDK 1.x removed `temperature` (#first:2026-12-06)
+
+`@anthropic-ai/sdk` 1.0 switched requests to API version `2026-10-21`, which returns 400 for `temperature`/`top_p`/`top_k` on **every** model (newer models already accepted only defaults); there is no replacement setting. `tsc` caught it (`temperature` no longer in the request type) in `scripts/auto-score.ts`, the package's only consumer, which hasn't run since 2026-06 (no key). Replaced with structured outputs (`output_config.format`, a -2..2 enum per party), which also removed the regex JSON extraction. **Rule**: for an AI SDK major, read whether it changes the API version, not only the SDK's own API; and before spending effort on a bump, say whether its consumer is still used.
 
 ### npm 10 can crash resolving a peer-locked pair; Node 20 locally vs 24 on Vercel (#first:2026-10-11)
 
