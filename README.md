@@ -1,6 +1,7 @@
 # עוזר הבחירות — Election Assistant
 
 [![License: MIT](https://img.shields.io/github/license/EfriNS/election-assistant)](LICENSE)
+[![CI](https://github.com/EfriNS/election-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/EfriNS/election-assistant/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/EfriNS/election-assistant/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/EfriNS/election-assistant/actions/workflows/github-code-scanning/codeql)
 [![Vercel](https://img.shields.io/github/deployments/EfriNS/election-assistant/Production?label=vercel&logo=vercel)](https://voteassist.me)
 [![Website](https://img.shields.io/website?url=https%3A%2F%2Fvoteassist.me)](https://voteassist.me)
