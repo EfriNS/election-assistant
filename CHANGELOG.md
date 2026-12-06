@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-06 — puppeteer/Chromium to Chrome 158, react 19.3.1, audit fixes (`/dep-triage`)
+
+Merge `1a11dd6` (branch `chore/deps-2026-12-06`).
+
+- **`puppeteer` + `puppeteer-core` 25.11.0 → 25.19.0, `@sparticuz/chromium` 153.0.0 → 158.0.0** (pinned exact; supersedes #49, which replaced the long-held #23). 25.19.0 ships Chrome 158.0.8127.88 (read from `lib/puppeteer/revisions.js` in the package), matching the `@sparticuz/chromium` 158 release of 2026-11-24. Also clears GHSA-mrhx-c7xc-m3w5 (`zod@3.25.76` under `chromium-bidi`, alert #40 dismissed 2026-11-03).
+- **`react` + `react-dom` 19.3.0 → 19.3.1** (#45 bumped only `react`; `react-dom` kept in step), **`autoprefixer` 10.6.1 → 10.6.2** (#47).
+- **`npm audit fix` (in-range, lockfile only)**: GitHub showed 0 open alerts, but `npm audit` reported 13 — `cross-spawn` 7.1.2 (critical, Windows-only, via eslint), `ws` 8.23.1 (high DoS, via `@google/genai` + puppeteer-core), `minimatch` 11.0.10 under `typescript-estree` (8.74 now accepts minimatch 11, which closes the reason alert #43 was dismissed). Now 0.
+- **Verified**: `npm ci`, 589/589 tests, `tsc`, `eslint`, `next build`; a real PDF from `@sparticuz/chromium` 158 + puppeteer-core 25.19 (`HeadlessChrome/158`, `Skia/PDF m158`). Production after deploy: POST `/api/export-pdf` → 200, `application/pdf`, `Skia/PDF m158`, ~6s.
+- **Not in this merge**: `@langfuse/*` 6 (#46) and `@anthropic-ai/sdk` 1.x (#48) went to a follow-up branch. SDK 1.x sends API version `2026-10-21`, which rejects `temperature` on every model, so `scripts/auto-score.ts` needed a code change.
+
 ## 2026-11-06 — Redundant `sharp` override removed
 
 Branch `chore/remove-sharp-override`. The `overrides: { sharp: ^0.35.0 }` entry (added 2026-08-07, when `next` capped sharp below the libvips fix) changed nothing any more: `next` 16.4.5 declares `sharp: ^0.35.5` itself. Removed per the no-overrides decision. `sharp` stays 0.35.5 (no longer `overridden`); the lockfile is unchanged when written by npm 11 (npm 10 strips the `libc` fields from `@img/sharp-*` entries — lockfile churn, not a real change). Verified: `npm ci`, 589/589 tests, `tsc`, `eslint`, `next build`, local prod `/`, `/quiz`, `/apple-icon` 200.
