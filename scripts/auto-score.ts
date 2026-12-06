@@ -183,14 +183,28 @@ function buildPrompt(
 
 // ─── Claude scoring call ──────────────────────────────────────────────────────
 
+// Structured output: one required score per party, constrained to the 5-level
+// scale — the API can't return anything else, so no parsing or clamping needed.
+function scoresSchema(partyIds: string[]) {
+  return {
+    type: "object",
+    properties: Object.fromEntries(
+      partyIds.map(id => [id, { type: "integer", enum: [-2, -1, 0, 1, 2] }]),
+    ),
+    required: partyIds,
+    additionalProperties: false,
+  };
+}
+
 async function scoreOption(
   client: Anthropic,
   prompt: string,
+  partyIds: string[],
 ): Promise<Record<string, number>> {
   const response = await client.messages.create({
     model:      "claude-sonnet-4-6",
     max_tokens: 300,
-    temperature: 0,
+    output_config: { format: { type: "json_schema", schema: scoresSchema(partyIds) } },
     system:
       "אתה אנליסט פוליטי מנוסה המתמחה במפלגות ישראל. " +
       "אתה מדרג את מידת ההתאמה של כל מפלגה לעמדה פוליטית נתונה, " +
@@ -199,10 +213,13 @@ async function scoreOption(
     messages: [{ role: "user", content: prompt }],
   });
 
-  const text = response.content[0].type === "text" ? response.content[0].text : "";
-  const jsonMatch = text.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) throw new Error(`No JSON in response: ${text}`);
-  return JSON.parse(jsonMatch[0]) as Record<string, number>;
+  // A refusal or a max_tokens cut-off returns no complete schema-valid JSON.
+  if (response.stop_reason !== "end_turn") {
+    throw new Error(`Scoring stopped early: ${response.stop_reason}`);
+  }
+  const textBlock = response.content.find(b => b.type === "text");
+  if (textBlock?.type !== "text") throw new Error("Scoring returned no text block");
+  return JSON.parse(textBlock.text) as Record<string, number>;
 }
 
 // ─── Markdown review document ─────────────────────────────────────────────────
@@ -409,20 +426,18 @@ async function main() {
 
       let rawScores: Record<string, number>;
       try {
-        rawScores = await scoreOption(client, prompt);
+        rawScores = await scoreOption(client, prompt, partyIds);
       } catch (e) {
         console.log(`❌ ${e}`);
         continue;
       }
 
-      // Clamp scores to [-2, +2] and build result
       const proposed: number[] = [];
       const perParty: Record<string, PartyScore> = {};
       const sourceNotes: Record<string, string> = {};
 
       for (const party of PARTIES) {
-        const rawScore = rawScores[party.id] ?? 0;
-        const score = Math.max(-2, Math.min(2, Math.round(rawScore)));
+        const score = rawScores[party.id];
         const hasGrounding = (groundingsByParty[party.id] ?? []).length > 0;
         const hasFetched  = !!fetchedByParty[party.id];
         const confidence: "grounded" | "fetched" | "estimated" =
