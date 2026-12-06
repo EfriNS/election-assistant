@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-06 — GitHub Actions CI + README badges
+
+Merges `8b1cdf6` (branch `docs/readme-badges`) and the `ci/github-actions` merge.
+
+- **README badges**: status row (license, CI, CodeQL, Vercel production deployment, website up) and stack row (Next.js, React, TypeScript, with versions read live from `package.json` by shields.io so they don't go stale, plus Gemini). The CodeQL badge links to the public run history: the code-scanning page needs write access.
+- **CI** (`.github/workflows/ci.yml`): `npm ci`, `vitest`, `tsc --noEmit`, `eslint`, `next build` on Node 24 (Vercel's version; local is Node 20) on every pushed branch, Dependabot's included. Before this, the only remote check was Vercel's `next build`, which runs neither tests nor lint (the TS 7 PR showed green while breaking eslint, 2026-09-30), and pushes that skip `/checkpoint`/`/wrapup` were unchecked. `[skip ci]` commits are skipped by GitHub. Read-only token, no secrets needed (the build doesn't read env vars). It doesn't gate Vercel deploys. First run: 53s, green.
+- **Why there was none before**: the local gates in `/checkpoint`/`/wrapup` were the design; a PR check was proposed as TODO #20(b) on 2026-10-02 and deferred. #20 now holds only the Dependabot catch-all group.
+- **Seen in the first CI log**: npm 11 (Node 24) skips install scripts not covered by `allowScripts` (esbuild, puppeteer, protobufjs…); nothing depends on them today. npm reports `eslint` 9.39.5 as no longer supported, a topic for the next `/dep-triage`.
+
 ## 2026-12-06 — Langfuse 6, Anthropic SDK 1.x for `score:auto` (`/dep-triage` follow-up)
 
 Merge `1071e40` (branch `chore/deps-langfuse6-anthropic-sdk`).
