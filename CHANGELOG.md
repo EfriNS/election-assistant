@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-06 — Langfuse 6, Anthropic SDK 1.x for `score:auto` (`/dep-triage` follow-up)
+
+Merge `1071e40` (branch `chore/deps-langfuse6-anthropic-sdk`).
+
+- **`@langfuse/client`, `@langfuse/otel`, `@langfuse/tracing` 5.13.1 → 6.2.0 together** (supersedes #46, which bumped only the client and would have left a second `@langfuse/core`/`tracing` copy). None of the v6 breaking changes touch our usage (`startObservation`, `propagateAttributes`, `LangfuseSpanProcessor` `exportMode`, `api.metrics.metrics`). Behaviour change: observation metadata values are JSON-encoded (`"prod"` instead of `prod`), relevant only to Langfuse UI filters on metadata.
+- **`@anthropic-ai/sdk` 0.129 → 1.17, moved to `devDependencies`** (supersedes #48). Only `scripts/auto-score.ts` uses it (no app code; a production install no longer pulls it). SDK 1.x sends API version `2026-10-21`, which rejects `temperature`/`top_p`/`top_k` on every model, with no replacement setting. The script's `temperature: 0` is replaced by structured outputs (`output_config.format`: one required integer per party, enum -2..2), which also removed the regex JSON extraction and the now-unreachable clamp/`?? 0` default. Decided with the user after confirming the removal is API-wide, not an SDK rename. **Never run against the API (no key)**: compare proposals on the next `score:auto` run.
+- **Verified**: `npm ci`, 589/589 tests, `tsc`, `eslint`, `next build`, `npm audit` 0; local production build → real `/api/follow-up` call → trace in Langfuse + quota-check metrics query OK. Production after deploy: `/api/follow-up` 200 (Hebrew question), trace recorded under environment `production`; `/api/export-pdf` 200.
+- **Opened by Dependabot after the merges**: #50 (puppeteer 26.0.0, a major; still Chrome 158) and #47 rebased to autoprefixer 10.7.1. Not security fixes; left for the next triage.
+
 ## 2026-12-06 — puppeteer/Chromium to Chrome 158, react 19.3.1, audit fixes (`/dep-triage`)
 
 Merge `1a11dd6` (branch `chore/deps-2026-12-06`).
