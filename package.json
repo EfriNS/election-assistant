@@ -25,9 +25,9 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.129.0",
     "@google/genai": "^2.24.0",
-    "@langfuse/client": "^5.13.1",
-    "@langfuse/otel": "^5.13.1",
-    "@langfuse/tracing": "^5.13.1",
+    "@langfuse/client": "^6.2.0",
+    "@langfuse/otel": "^6.2.0",
+    "@langfuse/tracing": "^6.2.0",
     "@sparticuz/chromium": "158.0.0",
     "@upstash/ratelimit": "^2.2.0",
     "@upstash/redis": "^1.41.0",
