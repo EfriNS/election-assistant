@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-06 — puppeteer 26, autoprefixer 10.7.1 (`/dep-triage`, third pass)
+
+Merge `438c160` (branch `chore/deps-2026-12-06b`). First merge checked by the new CI on `main` (green).
+
+- **`puppeteer` + `puppeteer-core` 25.19.0 → 26.0.0** (pinned exact; supersedes #50). Still Chrome 158 (158.0.8127.91) with `@sparticuz/chromium` 158.0.0. The four breaking changes (extension API, CDP keyboard Shift, `ElementHandle` click, tab/prerender targets) don't touch our calls (`launch`, `newPage`, `setContent`, `waitForNetworkIdle`, `pdf`, `close`); it carries two `page.pdf()` fixes.
+- **`autoprefixer` 10.6.2 → 10.7.1** (supersedes #47): prefixing fixes; built CSS byte-identical to `main`.
+- **Verified**: `npm ci`, 589/589 tests, `tsc`, `eslint`, `next build`; local PDF render (`Skia/PDF m158`); after deploy, CI green on `main`, production `/api/export-pdf` → 200, `Skia/PDF m158`.
+- **Not applied, no PR**: `next` 16.4.6 (bug-fix backport; route handler responses now auto-compressed) and 16.5.0 (no security fixes affecting us). Dependabot's default limit of 5 open PRs, full until today, is the likely reason no `next` PR appeared.
+- **New TODO #33**: drop the unused `puppeteer` devDependency. **TODO #24 (ESLint 10) rechecked**: still blocked on `eslint-plugin-react` (peers `eslint ^9.7`); npm now flags eslint 9.39.5 as unsupported.
+
 ## 2026-12-06 — GitHub Actions CI + README badges
 
 Merges `8b1cdf6` (branch `docs/readme-badges`) and the `ci/github-actions` merge.
