@@ -1,5 +1,15 @@
 # עוזר הבחירות — Election Assistant
 
+[![License: MIT](https://img.shields.io/github/license/EfriNS/election-assistant)](LICENSE)
+[![CodeQL](https://github.com/EfriNS/election-assistant/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/EfriNS/election-assistant/actions/workflows/github-code-scanning/codeql)
+[![Vercel](https://img.shields.io/github/deployments/EfriNS/election-assistant/Production?label=vercel&logo=vercel)](https://voteassist.me)
+[![Website](https://img.shields.io/website?url=https%3A%2F%2Fvoteassist.me)](https://voteassist.me)
+
+[![Next.js](https://img.shields.io/github/package-json/dependency-version/EfriNS/election-assistant/next?label=Next.js&logo=nextdotjs)](https://nextjs.org/)
+[![React](https://img.shields.io/github/package-json/dependency-version/EfriNS/election-assistant/react?label=React&logo=react)](https://react.dev/)
+[![TypeScript](https://img.shields.io/github/package-json/dependency-version/EfriNS/election-assistant/dev/typescript?label=TypeScript&logo=typescript)](https://www.typescriptlang.org/)
+[![Gemini](https://img.shields.io/badge/AI-Gemini-8E75B2?logo=googlegemini)](https://ai.google.dev/)
+
 A free, transparent tool that helps you find which Israeli political party best matches your values — with exact quotes from official party platforms as evidence.
 
 **Live**: [voteassist.me](https://voteassist.me)
