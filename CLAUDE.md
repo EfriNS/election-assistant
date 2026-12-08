@@ -110,21 +110,6 @@ Before fixing ANY test failure, error, or unexpected behavior, complete this che
 - ⚠️ During iteration (5-10 commits while building) - use judgment
 - ⚠️ For trivial changes (copy tweaks, comments) - low risk
 
-**Testing Commands:**
-```bash
-# Run all tests
-npm test
-
-# Run a specific test file
-npx vitest run tests/groundingProvenance.test.ts
-
-# Run with coverage
-npm run test:coverage
-
-# Watch mode during development
-npm run test:watch
-```
-
 ### Mandatory Pre-Push Checklist
 
 **⚠️ Run these three checks before pushing (`/checkpoint` and `/wrapup` should run them for you — verify they actually did if in doubt):**
@@ -151,28 +136,9 @@ If you need to push manually (rare), run all 3 commands above first.
 
 ---
 
-### Pre-Deployment Checklist (For Major Changes)
+### Pre-Deployment
 
-**Before deploying significant features:**
-
-1. **Identify what changed** this session (routes, components, data files)
-
-2. **Run comprehensive tests**:
-   - Run full test suite (not just changed modules)
-   - Test integration points
-   - Verify coverage hasn't dropped
-
-3. **Verify tests + typecheck + lint all pass** - Use checklist above
-
-4. **Regression test check** - If you fixed a bug:
-   - Ask: "Could this bug happen again?"
-   - If YES: Add regression test
-   - Document what it prevents
-
-5. **Report readiness**:
-   - "✅ Tests passing: [all N tests]"
-   - "✅ tsc + eslint clean"
-   - "Ready to deploy"
+Before deploying significant features, run `/pre-deploy` (full suite, regression-test check, readiness report).
 
 ### When to Add Regression Tests
 
@@ -206,27 +172,9 @@ If you need to push manually (rare), run all 3 commands above first.
 
 ### Development Commands
 
-Standard Next.js/TypeScript project — no virtual environment or system-level setup beyond `npm install`.
+Standard scripts (`dev`, `build`, `test`, `test:watch`, `test:coverage`, `lint`) are in `package.json`; single test file: `npx vitest run tests/<file>.test.ts`. Non-obvious ones:
 
 ```bash
-# Setup
-npm install                          # Install dependencies
-
-# Development
-npm run dev                          # Start dev server (localhost:3000)
-npm run build                        # Production build
-npm start                            # Run production build locally
-
-# Testing
-npm test                             # Run all tests (vitest)
-npm run test:watch                   # Watch mode
-npm run test:coverage                # Coverage report
-npx vitest run tests/<file>.test.ts  # Single test file
-
-# Linting & type checking
-npm run lint                         # ESLint (eslint-config-next)
-npx tsc --noEmit                     # Type check only, no build output
-
 # Content/data tooling (Hebrew grounding data + questions)
 npm run export:questions             # Generates docs/advisor-review/questions-review.{md,html}
 npm run export:grounding-review      # Generates docs/advisor-review/grounding-review.html from data/groundings/*.json
@@ -248,45 +196,7 @@ The session default is **Sonnet**. Calibrate per task instead of running everyth
 
 ### Project Architecture
 
-**Tech Stack**:
-- **Framework**: Next.js (App Router), TypeScript (strict mode), React 19
-- **Styling**: Tailwind CSS
-- **AI**: Gemini API (`@google/genai`) — structured JSON output (`responseMimeType: "application/json"` + `responseJsonSchema`) for follow-up questions, topic scoring, and results synthesis
-- **Observability**: Langfuse (a trace + generation per Gemini call; routes degrade gracefully if unset)
-- **Rate limiting**: Upstash Redis + `@upstash/ratelimit` (see `middleware.ts`)
-- **Analytics**: Mixpanel (`mixpanel-browser`), Vercel Analytics
-- **PDF export**: `puppeteer-core` + `@sparticuz/chromium` (serverless-compatible Chromium)
-- **Testing**: Vitest
-- **Deployment**: Vercel (preview + production, auto-deploy on push)
-
-**Directory Structure**:
-```
-election-assistant/
-├── app/                          # Next.js App Router
-│   ├── quiz/                    # Main quiz flow (opener + AI follow-up questions)
-│   ├── about/                   # Static /about page (methodology, neutrality statement)
-│   ├── rate-limited/             # Shown when the Upstash rate limit is hit
-│   └── api/                      # API routes (Gemini-backed unless noted)
-│       ├── follow-up/            # Generates the next follow-up question for a topic
-│       ├── score-topics/         # Scores user answers against party grounding data
-│       ├── results/              # Generates the AI results blurb + assembles groundings
-│       ├── export-pdf/           # Puppeteer-rendered PDF of results
-│       ├── feedback/             # Feedback widget submissions → Slack
-│       ├── quota-check/          # Cron-triggered Gemini quota monitor → Slack alerts
-│       └── chat/
-├── components/                   # React components (PartyResultCard, UnifiedResultsPage, etc.)
-├── lib/                          # Core domain logic — see below
-├── data/groundings/               # Per-party grounding data (one JSON file per party)
-├── docs/
-│   ├── sources/                    # Archived source material per party (dated markdown)
-│   ├── advisor-review/             # Generated review artifacts — regenerate via npm scripts, don't hand-edit
-│   ├── learnings/                  # Claude Code learning system (see top of this file)
-│   └── user-testing/               # User testing round summaries
-├── scripts/                       # One-off/maintenance scripts (tsx), not part of the app build
-├── tests/                         # Vitest tests (flat, not mirrored to app/lib structure)
-├── middleware.ts                  # Upstash rate limiting
-└── vitest.config.ts / vercel.json / tailwind.config.ts
-```
+**Generated files**: `docs/advisor-review/` is generated — regenerate via the npm scripts above, don't hand-edit.
 
 **Key domain files in `lib/`**:
 - `groundings.ts` — grounding data types + accessors; the `Provenance` × `Concreteness` quality model and `getBestEvidenceForTopic()` (the official-material-first selection rule used everywhere quotes are chosen), plus `getBestEvidenceForAspect()` (the same rule for one sub-topic) and `entryAspects()` (an entry's `aspect` + `secondaryAspects`)
@@ -303,47 +213,7 @@ election-assistant/
 - **Grounding quality model**: every quote has `provenance` (official-current/official-outdated/joint-list/third-party) × `concreteness` (quantified/named-mechanism/specific-stance/generic); `getBestEvidenceForTopic()` is the single selection rule for scoring, quoting, and follow-up dimension selection — official material only when it exists, third-party/joint-list strictly as a fallback. An entry has one primary sub-topic (`aspect`) and optionally more (`secondaryAspects`), all from `TOPIC_KEY_DIMENSIONS`; match with `entryAspects()`, never `e.aspect ===`
 - **Gemini structured output is mandatory, not optional**: all 3 AI routes (`follow-up`, `score-topics`, `results`) use `responseJsonSchema`/`responseSchema` — prompt instructions alone do not reliably produce valid JSON for Hebrew text with acronyms (two production incidents, see CHANGELOG 2026-07-02)
 
-**Data Flow**:
-```
-User answers quiz (app/quiz/page.tsx)
-    ↓
-/api/follow-up (Gemini, structured output) — generates next follow-up question per topic
-    ↓
-/api/score-topics (Gemini, structured output) — scores answers vs. party grounding quotes
-    ↓
-lib/scoring.ts — combines opener + follow-up scores, power-curve weighting
-    ↓
-/api/results (Gemini, structured output) — generates results blurb + assembles grounding quotes
-    ↓
-UnifiedResultsPage / PartyResultCard (+ /api/export-pdf for PDF export)
-```
-
-**Environment Configuration**:
-```bash
-# Required
-GEMINI_API_KEY=...                       # Gemini API (all 3 AI routes)
-
-# Observability (optional — routes degrade gracefully if unset)
-LANGFUSE_SECRET_KEY=...
-LANGFUSE_PUBLIC_KEY=...
-LANGFUSE_BASE_URL=...                    # defaults to https://cloud.langfuse.com
-
-# Rate limiting (middleware.ts)
-KV_REST_API_URL=...                      # Upstash Redis
-KV_REST_API_TOKEN=...
-
-# Alerting
-QUOTA_SLACK_WEBHOOK_URL=...               # /api/quota-check alerts
-FEEDBACK_SLACK_WEBHOOK_URL=...            # /api/feedback submissions
-CRON_SECRET=...                           # authenticates Vercel cron → /api/quota-check
-
-# Analytics
-NEXT_PUBLIC_MIXPANEL_TOKEN=...
-
-# Local-only
-CHROME_PATH=...                           # local PDF-export dev only; @sparticuz/chromium used on Vercel
-ANTHROPIC_API_KEY=...                     # only needed for scripts/auto-score.ts (npm run score:auto)
-```
+**Environment**: variables are listed in `.env.example`; Langfuse is optional (routes degrade gracefully if unset). Local-only and not in `.env.example`: `CHROME_PATH` (PDF-export dev only; `@sparticuz/chromium` is used on Vercel).
 
 ### Code Style Guidelines
 
@@ -369,38 +239,7 @@ ANTHROPIC_API_KEY=...                     # only needed for scripts/auto-score.t
 
 ### Testing Guidelines
 
-**Test Framework**: Vitest
-
-**Test File Organization**:
-- Flat `tests/` directory (not mirrored to `app/`/`lib/` structure) — one file per concern, e.g. `groundingProvenance.test.ts`, `aspectTaxonomy.test.ts`, `resultsResponseSchema.test.ts`
-- Test file naming: `<concern>.test.ts` — name it after what's being verified, not necessarily the source module name
-- Use `describe`/`it` with prose descriptions of the scenario and expected outcome
-
-**Example** (real pattern, `tests/aspectTaxonomy.test.ts`):
-```ts
-import { describe, it, expect } from "vitest";
-import { GROUNDINGS } from "@/lib/groundings";
-import { TOPIC_KEY_DIMENSIONS } from "@/lib/questions";
-
-describe("aspect taxonomy conformance", () => {
-  for (const [partyId, party] of Object.entries(GROUNDINGS)) {
-    for (const [topicId, entries] of Object.entries(party.topics)) {
-      it(`${partyId}/${topicId}: every aspect is a canonical id`, () => {
-        const canonical = TOPIC_KEY_DIMENSIONS[topicId];
-        for (const entry of entries) {
-          expect(canonical.includes(entry.aspect)).toBe(true);
-        }
-      });
-    }
-  }
-});
-```
-
-**Mock Patterns**:
-- Mock external calls (Gemini, Langfuse, Slack webhooks) — never hit real network calls in tests
-- When mocking a module whose own helper functions are called internally by the code under test (e.g. `lib/groundings.ts`'s `compareEntryQuality`), use `vi.mock(path, async (importOriginal) => ({ ...(await importOriginal()), <overrides> }))` — a plain object-literal mock breaks as soon as the code under test calls a real export you didn't stub. See `docs/learnings/project/NEXTJS-REACT-PATTERNS.md`.
-
-**Coverage**: No hard threshold enforced — use judgment. Prioritize regression tests for AI-route schema conformance (a recurring real bug class here, see CHANGELOG 2026-07-02) and grounding-data invariants (schema conformance, taxonomy conformance) over coverage percentage for its own sake.
+Test-file conventions (organization, mock patterns, coverage) live in `tests/CLAUDE.md`, loaded when working in `tests/`.
 
 ---
 
@@ -420,64 +259,6 @@ describe("aspect taxonomy conformance", () => {
   - `docs/` - Documentation
   - `refactor/` - Code refactoring
 
-**Complete Workflow**:
-
-```
-┌─────────────────────────────────────────────────────────┐
-│ 1. START: Create feature branch from TODO               │
-│    /start → feature/slack-integration                    │
-│    - Auto-extracts branch name from TODO item             │
-│    - Prompts if name is ambiguous/too long                │
-│    - Creates and checks out branch                        │
-└─────────────────────────────────────────────────────────┘
-                            ↓
-┌─────────────────────────────────────────────────────────┐
-│ 2. WORK: Develop on feature branch                       │
-│    - Make changes, commit as needed                        │
-│    - Run tests locally during development (optional)       │
-│    - Use /checkpoint periodically (see below)               │
-└─────────────────────────────────────────────────────────┘
-                            ↓
-┌─────────────────────────────────────────────────────────┐
-│ 3. CHECKPOINT: Save work-in-progress (optional)           │
-│    /checkpoint                                             │
-│    - Stashes uncommitted changes                            │
-│    - Syncs with main (offers to merge if diverged)           │
-│    - Runs full test suite (vitest + tsc + eslint)             │
-│    - Commits and pushes branch to GitHub                       │
-│    - Safe to switch sessions or take breaks                     │
-│                                                          │
-│    When to checkpoint:                                   │
-│    - Before switching sessions (local ↔ web)             │
-│    - After 5-7 commits or 45-60 min of work              │
-│    - Before risky operations (major refactors)           │
-│    - When suggested by Claude                            │
-└─────────────────────────────────────────────────────────┘
-                            ↓
-┌─────────────────────────────────────────────────────────┐
-│ 4. SWITCH: Work on different branch (optional)          │
-│    /switch                                               │
-│    - Lists all local and remote feature branches         │
-│    - Auto-stashes uncommitted changes                     │
-│    - Switches to selected branch                         │
-│    - Restores stashed changes if returning to branch     │
-│    - Enables parallel work on multiple features          │
-└─────────────────────────────────────────────────────────┘
-                            ↓
-┌─────────────────────────────────────────────────────────┐
-│ 5. WRAPUP: Merge to main and complete session           │
-│    /wrapup                                               │
-│    - Updates main branch (git pull)                      │
-│    - Merges main into feature (conflict resolution)      │
-│    - Runs FULL test suite (MANDATORY - blocks if fails)  │
-│    - Merges feature → main                               │
-│    - Pushes main + feature branch to GitHub              │
-│    - Deletes local branch (keeps remote for history)     │
-│    - Updates CHANGELOG, TODO, learnings                  │
-│    - Commits documentation to main                       │
-└─────────────────────────────────────────────────────────┘
-```
-
 **Key Principles**:
 - ✅ **Always start with `/start`** - Auto-creates feature branch from TODO
 - ✅ **Checkpoint frequently** - Enables safe multi-session work
@@ -485,47 +266,6 @@ describe("aspect taxonomy conformance", () => {
 - ✅ **Sync with main** - Reduces merge conflicts (offered at checkpoint/wrapup)
 - ✅ **Keep branches** - Remote branches kept for 30 days (historical reference)
 - ✅ **Use vi for conflicts** - WSL-friendly conflict resolution workflow
-
-**Multi-Session Workflow**:
-```bash
-# Morning - Local WSL
-/start → feature/slack-integration
-... work 2 hours ...
-/checkpoint → pushes to GitHub
-
-# Afternoon - Claude Code Web
-git checkout feature/slack-integration  # or `git pull` if already checked out
-... work 1 hour ...
-/checkpoint → pushes updates
-
-# Evening - Local WSL
-git pull origin feature/slack-integration
-... finish work ...
-/wrapup → merges to main
-```
-(Within the same interface, Claude Code's native session resume restores full conversation context directly — no repo-level step needed.)
-
-**Parallel Branch Workflow**:
-```bash
-# Work on feature A
-/start → feature/slack-integration
-... work ...
-/checkpoint
-
-# Switch to feature B
-/switch → choose or create feature/redis-caching
-... work ...
-/checkpoint
-
-# Switch back to A
-/switch → feature/slack-integration
-... continue ...
-/wrapup → merge feature A
-
-# Later, finish B
-/switch → feature/redis-caching
-/wrapup → merge feature B
-```
 
 **Emergency Hotfix** (rare - main branch work):
 - If you need to work directly on main (hotfix), just commit as before
@@ -579,20 +319,7 @@ git pull origin feature/slack-integration
 
 ## *API ROUTE GUIDELINES*
 
-### API Route Development (`app/api/<name>/route.ts`)
-
-- Validate request body shape before use (see `app/api/score-topics/route.ts`'s `INVALID_INPUT` check)
-- Sanitize any user-supplied free text before it reaches an AI prompt (`lib/sanitize.ts`'s `sanitizeUserInput`; `sanitizeOptionList` for client-supplied answer options)
-- Any prompt that carries a user's answer must also carry the numbered options the user was shown when the answer can be free text — users cite options by number ("3+1"), and a model that can't see them guesses
-- Return a structured `{ errorCode, ... }` on failure, not a bare error string — the frontend switches on `errorCode` (`QUOTA_EXCEEDED`, `SERVER_ERROR`, `AUTH_ERROR`, `INVALID_INPUT`)
-- Every Gemini-backed route: use `responseMimeType: "application/json"` + `responseJsonSchema`/`responseSchema` — never rely on prompt instructions alone to produce valid JSON (see CHANGELOG 2026-07-02 for the production incident this fixed)
-- Wrap the Gemini call in a Langfuse trace/generation; never pass raw user answers as trace `input` (PII) — pass only metadata
-- On error: log to Langfuse (`generation?.update({ output: msg, level: "ERROR" })`) and notify Slack via `lib/slack.ts`'s `notifySlack()` for anything user-facing
-
-**Testing API Routes**:
-- Test exported pure functions directly (`buildScoringPrompt`, `buildGroundingsForParties`, schema builders) rather than spinning up the route handler
-- Mock `@google/genai`, `langfuse`, and `lib/slack.ts` — never call the real Gemini API or post to real Slack in tests
-- Schema-conformance tests (`tests/*ResponseSchema.test.ts`) guard the exact shape sent to Gemini's `responseJsonSchema` — these exist because a subtly wrong schema silently produces malformed output in production, not because of a coverage target
+Rules for `app/api/*` routes and their tests live in `app/api/CLAUDE.md`, loaded when working under `app/api/`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
