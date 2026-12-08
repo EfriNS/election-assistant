@@ -2,9 +2,9 @@
 
 ## ✅ RECENTLY COMPLETED (Last 3)
 
+- **CLAUDE.md trimmed and split (`/doctor` cleanup)** — root `CLAUDE.md` 605 → 332 lines (~8.5k → ~5k est. tokens per session) by cutting repo-derivable content; API-route and test conventions moved to `app/api/CLAUDE.md` and `tests/CLAUDE.md`; `/dep-triage` on Sonnet. Full detail: CHANGELOG 2026-12-09. (2026-12-09)
 - **GitHub Actions CI + README badges** — `.github/workflows/ci.yml` runs tests, tsc, eslint and build on every pushed branch (Node 24, like Vercel), so Dependabot PRs and pushes that skip `/checkpoint` get checked; README shows license, CI, CodeQL, Vercel, website and stack badges. Was backlog item 20(b). Full detail: CHANGELOG 2026-12-06. (2026-12-06)
 - **Dependency passes, three `/dep-triage` runs** — puppeteer → 26.0.0 with `@sparticuz/chromium` 158 (production PDF verified), Langfuse 6 (all three packages), Anthropic SDK 1.x (dev-only; `auto-score.ts` now uses structured outputs since the new API version drops `temperature`), react/autoprefixer, and 13 `npm audit` findings GitHub hadn't raised; 0 alerts, 0 open Dependabot PRs. Closes backlog items 19 and 32; new item 33. Full detail: CHANGELOG 2026-12-06. (2026-12-06)
-- **`/quiz` page rate limit restored** — The 2026-06-30 route rename had left the rule on `/prototype-e`, so the quiz page went four months without its 100/24h limit (metered API routes were unaffected). A new test requires every rate-limit rule to map to a real route. Full detail: CHANGELOG 2026-11-06. (2026-11-06)
 
 > See CHANGELOG.md for complete details.
 

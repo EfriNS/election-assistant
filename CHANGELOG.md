@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-09 — Claude Code setup cleanup (`/doctor`): CLAUDE.md trimmed and split
+
+Merge `0f5f185` (branch `docs/claude-md-trim`).
+
+- **`CLAUDE.md` 605 → 332 lines (34.1k → 19.8k chars, ~8.5k → ~5k est. tokens loaded every session).** Removed content a session can read from the repo: the branching workflow diagram and multi-session/parallel examples (already defined by `/start`, `/checkpoint`, `/switch`, `/wrapup`), directory tree, tech stack (`package.json`), data-flow diagram (repeats "Key Architectural Patterns"), env var list (`.env.example` covers all but `CHROME_PATH`, kept as one line), duplicate test/dev command blocks, the copied test example, and the pre-deployment checklist (now a pointer to `/pre-deploy`). The one rule hidden in the directory tree ("`docs/advisor-review/` is generated, don't hand-edit") is kept as its own line.
+- **Folder-scoped rules**: API route rules moved to `app/api/CLAUDE.md`, test-file conventions to `tests/CLAUDE.md`; each loads only when working in that folder. The root file keeps one-line pointers, and the regression-test guidance stays in the root (the decision comes before touching `tests/`).
+- **`/dep-triage` runs on Sonnet** (`model: sonnet` in `.claude/commands/dep-triage.md`); it had inherited the session model (Opus) and was 20% of usage per `/usage`.
+- **Outside the repo (user/local settings, not committed)**: `product-management`, `frontend-design` and `cowork-plugin-management` plugins turned off; the Vercel plugin turned off at user scope and on for this project only (`.claude/settings.local.json`); the `mixpanel` MCP server and eight unused claude.ai connectors disabled for this project; auto mode set as the default permission mode.
+- **Verified**: 589/589 tests, `tsc`, `eslint`, `next build`.
+
 ## 2026-12-06 — puppeteer 26, autoprefixer 10.7.1 (`/dep-triage`, third pass)
 
 Merge `438c160` (branch `chore/deps-2026-12-06b`). First merge checked by the new CI on `main` (green).
