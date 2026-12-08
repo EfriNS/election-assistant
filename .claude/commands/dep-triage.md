@@ -1,6 +1,7 @@
 ---
 description: "Triage open Dependabot PRs: assess, apply the safe ones on one branch, verify, report — stops before merge"
 argument-hint: "[PR numbers to limit to, optional]"
+model: sonnet
 ---
 
 Triage the open Dependabot PRs (or only `$ARGUMENTS` if given). Goal: one verified branch plus a decision table for the user. **Never merge, push, or close/comment on PRs in this command** — those happen only after the user approves the report, in a separate turn.
