@@ -27,7 +27,7 @@
     "@langfuse/client": "^6.2.0",
     "@langfuse/otel": "^6.2.0",
     "@langfuse/tracing": "^6.2.0",
-    "@sparticuz/chromium": "158.0.0",
+    "@sparticuz/chromium": "158.0.1",
     "@upstash/ratelimit": "^2.2.0",
     "@upstash/redis": "^1.41.0",
     "@vercel/analytics": "^2.0.1",
