@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-26 — vite security fix + dev/runtime patches (`/dep-triage`)
+
+Merge `5b1f1a9` (branch `chore/deps-2026-12-26`).
+
+- **Security**: `vite` 8.3.6 → 8.4.6 (critical GHSA-p4f5-76q4-ffq7, dev-server RCE; transitive via vitest, dev-only, alert #44); `semver` → 7.8.6 (ReDoS, #46) and `postcss-selector-parser` → 6.1.6 (CPU exhaustion, #47), both lockfile-only. All 3 alerts closed after the push; `npm audit` 0.
+- **Also**: `vitest` + `@vitest/coverage-v8` 5.1.0 → 5.1.2, `@upstash/redis` 1.41.0 → 1.41.1 (bug fixes; the rate-limit path isn't exercised locally, so this rests on release notes + tests). Supersedes #52, #53, #56, #59, #60.
+- **npm 10 `edgesOut` crash** again on the vitest bump → installed with `npx npm@11` (lockfile v3, `npm ci` OK). npm also added `vite` as a direct devDependency; removed so only the lockfile moved.
+- **Verified**: 589/589 tests, `tsc`, `eslint`, `next build`; after deploy, Vercel + CI green on `main`, production `/` and `/apple-icon` → 200.
+- **Held — #57** (puppeteer 26.1.0 = Chrome 159; `@sparticuz/chromium` latest is 158.0.1): waiting for chromium 159.
+- **Open for user decision**: `next` 16.5.2 is a security release (7 advisories, incl. middleware/proxy auth bypass via duplicate query params; GHSA entries not yet published, so affected ranges unconfirmed and `npm audit` silent) — taking it means a 16.4 → 16.5.3 minor bump together with `eslint-config-next` #54. `@google/genai` 3.x (#55) is a major: Developer API default switches `v1beta` → `v1`, needs a real-call check (or explicit `apiVersion: 'v1beta'`).
+
 ## 2026-12-26 — Scheduled Upstash keep-alive
 
 Squash merge `fb7b71e` (PR #58, branch `ci/upstash-keepalive`).
