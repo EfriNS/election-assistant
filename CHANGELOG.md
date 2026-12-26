@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-27 — next 16.5.3 (security)
+
+Merge `4108c6f` (branch `chore/deps-2026-12-27-next`).
+
+- **`next` + `eslint-config-next` 16.4.5 → 16.5.3** (supersedes #54, which targeted 16.5.1). 16.5.2 is a security release with 7 advisories (incl. middleware/proxy auth bypass via duplicate query params — we run `middleware.ts` — and XSS via cross-origin prefetch); 16.5.3 is the latest patch. The GHSA entries weren't published yet, so `npm audit`/Dependabot didn't flag 16.4.5 — found by reading the release notes. No breaking changes in 16.5.
+- **New build warning**: "Next.js ignored package-lock.json in /home/efri" — a stray lockfile in the home directory, now detected and ignored; local-only, harmless.
+- **Verified**: `npm ci`, 589/589 tests, `tsc`, `eslint`, `next build`; local prod smoke (`/`, `/quiz`, `/apple-icon`, real `/api/follow-up` Gemini call); after deploy, Vercel + CI green, production `/`, `/quiz`, `/apple-icon` and `/api/follow-up` → 200 (the latter passes through the Upstash rate-limit middleware, so it also covers `@upstash/redis` 1.41.1 from the previous merge).
+- **Still open**: #57 held (Chrome 159 vs `@sparticuz/chromium` 158); #55 `@google/genai` 3.x awaiting decision.
+
 ## 2026-12-26 — vite security fix + dev/runtime patches (`/dep-triage`)
 
 Merge `5b1f1a9` (branch `chore/deps-2026-12-26`).
