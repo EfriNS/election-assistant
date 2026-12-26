@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-26 — Scheduled Upstash keep-alive
+
+Squash merge `fb7b71e` (PR #58, branch `ci/upstash-keepalive`).
+
+- **Why**: Upstash emailed on 2026-12-22 that the free-tier Vercel Marketplace store `upstash-kv-aqua-magnet` had no traffic for weeks and will be archived unless it gets traffic (one more notice comes first). If it's archived, `KV_REST_API_URL`/`KV_REST_API_TOKEN` stay set but point at nothing. The middleware's `limit()` call has no error handling, so `/quiz` and the rate-limited `/api/*` routes would error.
+- **`.github/workflows/upstash-keepalive.yml`**: Mondays and Thursdays 06:00 UTC, plus `workflow_dispatch`. It loads `https://election-assistant-snowy.vercel.app/quiz`, and the middleware's rate-limit call sends real traffic to Redis. `curl --fail --retry 3`, `permissions: {}`, `timeout-minutes: 5`.
+- **Why loading the page and not a direct Redis write**: the KV variables are marked sensitive in Vercel, so they can't be copied into repo secrets. Loading the page needs no secrets. `curl` doesn't run the page's JavaScript (`app/quiz/page.tsx` is a client component), so there are no Gemini calls (those happen only in the API routes) and no Mixpanel events. Each run uses 1 of the 100 daily `/quiz` loads allowed per IP.
+- **Limitation**: the run still passes if the KV variables are removed (the middleware then skips Redis). Check the store's command count, not just the run.
+- **Verified**: a manual run on `main` succeeded (HTTP 200), and the store's command count in Vercel went up afterwards.
+- **Not done (user's choice)**: letting rate limiting go ahead without Redis when Redis can't be reached. It would protect against Redis outages but could hide problems; left as a possible follow-up.
+
 ## 2026-12-09 — Claude Code setup cleanup (`/doctor`): CLAUDE.md trimmed and split
 
 Merge `0f5f185` (branch `docs/claude-md-trim`).
