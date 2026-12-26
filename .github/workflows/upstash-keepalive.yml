@@ -1,0 +1,26 @@
+name: Upstash keep-alive
+
+# Free-tier Upstash Redis databases (the Vercel Marketplace store behind the
+# rate limiter in middleware.ts) are archived after a few weeks with no traffic.
+# Archiving would leave KV_REST_API_URL set but dead, so the rate-limited
+# routes would error. Loading /quiz runs the middleware's rate-limit call, which
+# sends real traffic to Redis. curl doesn't run the page's JavaScript, so no
+# API routes (Gemini) or analytics (Mixpanel) are triggered.
+# This passes even if the KV env vars were removed (the middleware then skips
+# Redis); confirm activity in the store's command count, not just this run.
+on:
+  schedule:
+    - cron: '0 6 * * 1,4' # Mondays and Thursdays 06:00 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Load /quiz (rate-limited route, hits Redis)
+        run: |
+          curl --fail -sS -o /dev/null -w 'HTTP %{http_code}\n' --retry 3 --retry-delay 10 \
+            https://election-assistant-snowy.vercel.app/quiz
